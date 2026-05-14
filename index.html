@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>行星大合体</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #faf8ef 0%, #faf4e8 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 500px;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-size: 64px;
+            font-weight: bold;
+            color: #776e65;
+        }
+
+        .scores {
+            display: flex;
+            gap: 10px;
+        }
+
+        .score-box {
+            background: #bbada0;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .score-label {
+            font-size: 12px;
+            color: #eee4da;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .score-box .score-value {
+            transition: transform 0.1s ease;
+        }
+
+        .score-box .score-value.pop {
+            transform: scale(1.2);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .instructions {
+            color: #776e65;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .new-game-btn {
+            background: #8f7a66;
+            color: #f9f6f2;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.1s ease;
+        }
+
+        .new-game-btn:hover {
+            background: #9f8b77;
+            transform: scale(1.05);
+        }
+
+        .new-game-btn:active {
+            transform: scale(0.95);
+        }
+
+        .game-board {
+            background: #bbada0;
+            border-radius: 10px;
+            padding: 15px;
+            position: relative;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 15px;
+            background: radial-gradient(circle, #1b2735 0%, #090a0f 100%);
+            border-radius: 10px;
+        }
+
+        .grid-cell {
+            width: 106.25px;
+            height: 106.25px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+        }
+
+        .tile-container {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            bottom: 15px;
+        }
+
+        .tile {
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            border-radius: 6px;
+            transition: top 0.15s ease, left 0.15s ease;
+        }
+
+        .tile-2 { background: #D1D1D1; color: #333333; font-size: 28px; }
+        .tile-4 { background: #C7B097; color: #333333; font-size: 24px; }
+        .tile-8 { background: #A5A5A5; color: #333333; font-size: 28px; }
+        .tile-16 { background: #E27B58; color: #ffffff; font-size: 28px; }
+        .tile-32 { background: #E3BB76; color: #333333; font-size: 28px; }
+        .tile-64 { background: #4D88FF; color: #ffffff; font-size: 28px; }
+        .tile-128 { background: #3E54E8; color: #ffffff; font-size: 24px; }
+        .tile-256 { background: #AFDBF5; color: #333333; font-size: 24px; }
+        .tile-512 { background: #F4A460; color: #333333; font-size: 28px; }
+        .tile-1024 { background: #D39C7E; color: #333333; font-size: 26px; }
+        .tile-2048 { background: #FF4500; color: #ffffff; font-size: 26px; }
+
+        .tile-super {
+            background: #3c3a32;
+            color: #f9f6f2;
+            font-size: 20px;
+        }
+
+        .tile-new {
+            animation: appear 0.2s ease;
+        }
+
+        .tile-merged {
+            animation: cosmic-collision 0.4s ease;
+        }
+
+        @keyframes appear {
+            0% {
+                opacity: 0;
+                transform: scale(0);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes cosmic-collision {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+            }
+            25% {
+                transform: scale(1.3);
+                box-shadow: 0 0 30px 15px rgba(255, 200, 100, 0.6);
+            }
+            50% {
+                transform: scale(1.1);
+                box-shadow: 0 0 50px 25px rgba(255, 150, 50, 0.4);
+            }
+            75% {
+                transform: scale(1.05);
+                box-shadow: 0 0 30px 15px rgba(255, 100, 50, 0.3);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+            }
+        }
+
+        .game-message {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(238, 228, 218, 0.75);
+            border-radius: 10px;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .game-message.show {
+            display: flex;
+        }
+
+        .game-message-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #776e65;
+            margin-bottom: 20px;
+        }
+
+        .game-message-subtitle {
+            font-size: 18px;
+            color: #776e65;
+            margin-bottom: 30px;
+        }
+
+        .game-message-btn {
+            background: #8f7a66;
+            color: #f9f6f2;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.1s ease;
+        }
+
+        .game-message-btn:hover {
+            background: #9f8b77;
+            transform: scale(1.05);
+        }
+
+        .game-message-btn:active {
+            transform: scale(0.95);
+        }
+
+        .game-over-title {
+            color: #f65e3b;
+        }
+
+        .game-won-title {
+            color: #edc22e;
+        }
+
+        @media (max-width: 540px) {
+            .container {
+                width: 100%;
+                padding: 10px;
+            }
+
+            .title {
+                font-size: 48px;
+            }
+
+            .grid-cell,
+            .tile {
+                width: 80px;
+                height: 80px;
+            }
+
+            .grid-container {
+                gap: 10px;
+            }
+
+            .tile-container {
+                top: 10px;
+                left: 10px;
+                right: 10px;
+                bottom: 10px;
+            }
+
+            .tile-2 { font-size: 22px; }
+            .tile-4 { font-size: 18px; }
+            .tile-8 { font-size: 22px; }
+            .tile-16 { font-size: 22px; }
+            .tile-32 { font-size: 22px; }
+            .tile-64 { font-size: 22px; }
+            .tile-128 { font-size: 18px; }
+            .tile-256 { font-size: 18px; }
+            .tile-512 { font-size: 22px; }
+            .tile-1024 { font-size: 20px; }
+            .tile-2048 { font-size: 20px; }
+
+            .tile-super {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">行星大合体</div>
+            <div class="scores">
+                <div class="score-box">
+                    <div class="score-label">分数</div>
+                    <div class="score-value" id="score">0</div>
+                </div>
+                <div class="score-box">
+                    <div class="score-label">最高分</div>
+                    <div class="score-value" id="best-score">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="instructions">
+                <p>通过方向键移动方块</p>
+                <p>让相同的天体碰撞，最终合成太阳！</p>
+            </div>
+            <button class="new-game-btn" id="new-game-btn">新游戏</button>
+        </div>
+
+        <div class="game-board" id="game-board">
+            <div class="grid-container">
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+                <div class="grid-cell"></div>
+            </div>
+            <div class="tile-container" id="tile-container"></div>
+            <div class="game-message" id="game-message">
+                <div class="game-message-title" id="game-message-title">游戏结束</div>
+                <div class="game-message-subtitle" id="game-message-subtitle">最终得分: 0</div>
+                <button class="game-message-btn" id="game-message-btn">再来一次</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const GRID_SIZE = 4;
+            const CELL_GAP = 15;
+            const CELL_SIZE = 106.25;
+
+            const PLANET_NAMES = {
+                2: "月球",
+                4: "冥王星",
+                8: "水星",
+                16: "火星",
+                32: "金星",
+                64: "地球",
+                128: "海王星",
+                256: "天王星",
+                512: "土星",
+                1024: "木星",
+                2048: "太阳"
+            };
+
+            function getPlanetName(value) {
+                if (PLANET_NAMES[value]) {
+                    return PLANET_NAMES[value];
+                }
+                return "超新星";
+            }
+
+            let grid = [];
+            let score = 0;
+            let bestScore = 0;
+            let isAnimating = false;
+            let hasWon = false;
+
+            const tileContainer = document.getElementById('tile-container');
+            const scoreElement = document.getElementById('score');
+            const bestScoreElement = document.getElementById('best-score');
+            const gameMessage = document.getElementById('game-message');
+            const gameMessageTitle = document.getElementById('game-message-title');
+            const gameMessageSubtitle = document.getElementById('game-message-subtitle');
+            const newGameBtn = document.getElementById('new-game-btn');
+            const gameMessageBtn = document.getElementById('game-message-btn');
+
+            function init() {
+                loadBestScore();
+                setupEventListeners();
+                newGame();
+            }
+
+            function loadBestScore() {
+                const saved = localStorage.getItem('2048-best-score');
+                if (saved) {
+                    bestScore = parseInt(saved, 10);
+                    bestScoreElement.textContent = bestScore;
+                }
+            }
+
+            function saveBestScore() {
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestScoreElement.textContent = bestScore;
+                    localStorage.setItem('2048-best-score', bestScore.toString());
+                }
+            }
+
+            function setupEventListeners() {
+                document.addEventListener('keydown', handleKeyDown);
+                newGameBtn.addEventListener('click', newGame);
+                gameMessageBtn.addEventListener('click', newGame);
+            }
+
+            function handleKeyDown(event) {
+                if (isAnimating) return;
+                if (gameMessage.classList.contains('show') && !gameMessage.classList.contains('game-won')) return;
+
+                const keyMap = {
+                    'ArrowUp': 'up',
+                    'ArrowDown': 'down',
+                    'ArrowLeft': 'left',
+                    'ArrowRight': 'right'
+                };
+
+                const direction = keyMap[event.key];
+                if (direction) {
+                    event.preventDefault();
+                    move(direction);
+                }
+            }
+
+            function newGame() {
+                grid = [];
+                score = 0;
+                hasWon = false;
+                scoreElement.textContent = '0';
+                gameMessage.classList.remove('show', 'game-over', 'game-won');
+                tileContainer.innerHTML = '';
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    grid[r] = [];
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        grid[r][c] = null;
+                    }
+                }
+
+                addRandomTile();
+                addRandomTile();
+            }
+
+            function addRandomTile() {
+                const emptyCells = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (!grid[r][c]) {
+                            emptyCells.push({ r, c });
+                        }
+                    }
+                }
+
+                if (emptyCells.length === 0) return;
+
+                const { r, c } = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                const value = Math.random() < 0.9 ? 2 : 4;
+                const tile = createTile(r, c, value);
+                grid[r][c] = tile;
+                tile.element.classList.add('tile-new');
+
+                setTimeout(() => {
+                    tile.element.classList.remove('tile-new');
+                }, 200);
+            }
+
+            function createTile(row, col, value) {
+                const element = document.createElement('div');
+                const tileSize = getTileSize();
+                const gap = getCellGap();
+
+                element.className = 'tile';
+                if (value <= 2048) {
+                    element.classList.add('tile-' + value);
+                } else {
+                    element.classList.add('tile-super');
+                }
+                element.textContent = getPlanetName(value);
+                element.style.width = tileSize + 'px';
+                element.style.height = tileSize + 'px';
+                element.style.top = (row * (tileSize + gap)) + 'px';
+                element.style.left = (col * (tileSize + gap)) + 'px';
+
+                tileContainer.appendChild(element);
+
+                return {
+                    element,
+                    value,
+                    row,
+                    col,
+                    isNew: true,
+                    isMerged: false
+                };
+            }
+
+            function getTileSize() {
+                const boardWidth = tileContainer.clientWidth || 455;
+                return (boardWidth - 3 * getCellGap()) / 4;
+            }
+
+            function getCellGap() {
+                const boardWidth = tileContainer.clientWidth || 455;
+                return boardWidth > 400 ? 15 : 10;
+            }
+
+            function move(direction) {
+                const oldGrid = JSON.stringify(grid.map(row => row.map(cell => cell ? cell.value : 0)));
+                let moved = false;
+                const mergedTiles = [];
+
+                const vectors = {
+                    'up': { r: -1, c: 0 },
+                    'down': { r: 1, c: 0 },
+                    'left': { r: 0, c: -1 },
+                    'right': { r: 0, c: 1 }
+                };
+
+                const vector = vectors[direction];
+                const traversals = buildTraversals(vector);
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (grid[r][c]) {
+                            grid[r][c].isMerged = false;
+                        }
+                    }
+                }
+
+                traversals.rows.forEach(row => {
+                    traversals.cols.forEach(col => {
+                        const tile = grid[row][col];
+                        if (tile) {
+                            const positions = findFarthestPosition(row, col, vector);
+                            const next = positions.next;
+
+                            if (next && grid[next.r] && grid[next.r][next.c] &&
+                                grid[next.r][next.c].value === tile.value &&
+                                !grid[next.r][next.c].isMerged) {
+                                const merged = mergeTiles(tile, positions.next);
+                                mergedTiles.push(merged);
+                                moved = true;
+                            } else if (positions.farthest.r !== row || positions.farthest.c !== col) {
+                                moveTile(tile, positions.farthest);
+                                moved = true;
+                            }
+                        }
+                    });
+                });
+
+                if (moved) {
+                    isAnimating = true;
+                    updateScore();
+
+                    setTimeout(() => {
+                        mergedTiles.forEach(merged => {
+                            merged.element.classList.add('tile-merged');
+                            setTimeout(() => {
+                                merged.element.classList.remove('tile-merged');
+                            }, 200);
+                        });
+
+                        addRandomTile();
+
+                        setTimeout(() => {
+                            isAnimating = false;
+                            checkGameState();
+                        }, 150);
+                    }, 150);
+                }
+            }
+
+            function buildTraversals(vector) {
+                const traversals = {
+                    rows: [],
+                    cols: []
+                };
+
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    traversals.rows.push(i);
+                    traversals.cols.push(i);
+                }
+
+                if (vector.r === 1) traversals.rows.reverse();
+                if (vector.c === 1) traversals.cols.reverse();
+
+                return traversals;
+            }
+
+            function findFarthestPosition(row, col, vector) {
+                let previous;
+                let current = { r: row, c: col };
+
+                do {
+                    previous = current;
+                    current = {
+                        r: previous.r + vector.r,
+                        c: previous.c + vector.c
+                    };
+                } while (withinBounds(current) && !grid[current.r][current.c]);
+
+                return {
+                    farthest: previous,
+                    next: withinBounds(current) ? current : null
+                };
+            }
+
+            function withinBounds(pos) {
+                return pos.r >= 0 && pos.r < GRID_SIZE && pos.c >= 0 && pos.c < GRID_SIZE;
+            }
+
+            function moveTile(tile, position) {
+                grid[tile.row][tile.col] = null;
+                tile.row = position.r;
+                tile.col = position.c;
+                grid[position.r][position.c] = tile;
+
+                const tileSize = getTileSize();
+                const gap = getCellGap();
+
+                tile.element.style.top = (position.r * (tileSize + gap)) + 'px';
+                tile.element.style.left = (position.c * (tileSize + gap)) + 'px';
+            }
+
+            function mergeTiles(tile, position) {
+                const other = grid[position.r][position.c];
+                const newValue = tile.value + other.value;
+
+                grid[tile.row][tile.col] = null;
+                tile.row = position.r;
+                tile.col = position.c;
+
+                grid[position.r][position.c] = tile;
+                tile.value = newValue;
+
+                other.element.remove();
+                grid[position.r][position.c].isMerged = true;
+
+                const tileSize = getTileSize();
+                const gap = getCellGap();
+
+                tile.element.style.top = (position.r * (tileSize + gap)) + 'px';
+                tile.element.style.left = (position.c * (tileSize + gap)) + 'px';
+
+                tile.element.className = 'tile';
+                if (newValue <= 2048) {
+                    tile.element.classList.add('tile-' + newValue);
+                } else {
+                    tile.element.classList.add('tile-super');
+                }
+                tile.element.textContent = getPlanetName(newValue);
+
+                score += newValue;
+
+                if (newValue === 2048 && !hasWon) {
+                    hasWon = true;
+                }
+
+                return tile;
+            }
+
+            function updateScore() {
+                const scoreValue = scoreElement;
+                scoreValue.textContent = score;
+                scoreValue.classList.add('pop');
+                setTimeout(() => {
+                    scoreValue.classList.remove('pop');
+                }, 100);
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestScoreElement.textContent = bestScore;
+                    localStorage.setItem('2048-best-score', bestScore.toString());
+                }
+            }
+
+            function checkGameState() {
+                let canMove = false;
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (!grid[r][c]) {
+                            canMove = true;
+                            break;
+                        }
+
+                        const tile = grid[r][c];
+                        const directions = [
+                            { r: -1, c: 0 },
+                            { r: 1, c: 0 },
+                            { r: 0, c: -1 },
+                            { r: 0, c: 1 }
+                        ];
+
+                        for (const dir of directions) {
+                            const newR = r + dir.r;
+                            const newC = c + dir.c;
+                            if (withinBounds({ r: newR, c: newC })) {
+                                const neighbor = grid[newR][newC];
+                                if (!neighbor || neighbor.value === tile.value) {
+                                    canMove = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (canMove) break;
+                    }
+                    if (canMove) break;
+                }
+
+                if (!canMove) {
+                    showGameOver();
+                }
+            }
+
+            function showGameOver() {
+                gameMessageTitle.textContent = '游戏结束';
+                gameMessageTitle.className = 'game-message-title game-over-title';
+                gameMessageSubtitle.textContent = '最终得分: ' + score;
+                gameMessage.classList.remove('game-won');
+                gameMessage.classList.add('show', 'game-over');
+            }
+
+            function showGameWon() {
+                gameMessageTitle.textContent = '恭喜！你成功点燃了太阳，照亮了整个星系！';
+                gameMessageTitle.className = 'game-message-title game-won-title';
+                gameMessageSubtitle.textContent = '太棒了！继续挑战更高分数？';
+                gameMessage.classList.remove('game-over');
+                gameMessage.classList.add('show', 'game-won');
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
